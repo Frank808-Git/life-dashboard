@@ -1,0 +1,24 @@
+# Copy to .dev.vars for local use. Never commit the copy.
+# In production, set each one with: npx wrangler secret put NAME
+
+# Cloudflare Access: your team domain and the application's audience tag
+ACCESS_TEAM_DOMAIN=your-team.cloudflareaccess.com
+ACCESS_AUD=
+# The only person allowed in
+ALLOWED_EMAIL=you@example.com
+
+# Token encryption keys as version:base64, comma separated. The highest version encrypts.
+# Generate one: node -e "console.log('1:' + require('crypto').randomBytes(32).toString('base64'))"
+TOKEN_KEYS=
+
+# Google Cloud OAuth client, type "Web application"
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+# Google accounts that may be connected, comma separated
+GOOGLE_ACCOUNTS=you@example.com,you@school.example
+# The one of those whose main calendar is synced
+CALENDAR_ACCOUNT=you@example.com
+
+# Your school's Canvas address, and a token from Account > Settings > New Access Token
+CANVAS_URL=https://canvas.school.example
+CANVAS_TOKEN=

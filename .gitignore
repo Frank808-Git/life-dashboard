@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+dist/
+.dev.vars*
+!.dev.vars.example
+.env*
+*.log
+
+# Machine-specific preview settings
+.claude/

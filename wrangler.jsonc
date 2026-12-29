@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The private dashboard. Personal settings are Worker secrets, never values in
+  // this file: see .dev.vars.example.
+  "name": "life-dashboard",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-15",
+  "preview_urls": false,
+  "vars": { "MODE": "private", "TIME_ZONE": "America/Los_Angeles" },
+  "triggers": { "crons": ["*/15 * * * *", "10-59/15 * * * *", "5-59/15 * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "life-dashboard",
+      "database_id": "8ca9083c-79aa-4dfd-a0b8-261d5d21d3ee",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    // The public demo. It has no database, secrets or sync, so it has nothing to leak.
+    "demo": {
+      "name": "life-dashboard-demo",
+      "vars": { "MODE": "demo", "TIME_ZONE": "America/Los_Angeles" },
+      "d1_databases": [],
+      "triggers": { "crons": [] }
+    }
+  }
+}
