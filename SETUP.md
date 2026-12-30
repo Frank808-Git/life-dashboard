@@ -96,3 +96,27 @@ Calendar events appear within 15 minutes.
 
 Deadlines appear within 15 minutes. When the token expires, the Accounts page says so: make a new
 one and run the second command again.
+
+## 8. Slack
+
+Do this once for each workspace, up to two. A workspace may ask an admin to approve the app.
+
+1. Go to api.slack.com/apps > Create New App > From a manifest, pick the workspace, and paste:
+
+        display_information:
+          name: Personal Digest
+          description: Read-only summary for one person
+        oauth_config:
+          scopes:
+            user:
+              - search:read
+              - channels:read
+        settings:
+          token_rotation_enabled: false
+
+2. Choose Install to Workspace and allow it. It can only read what you can already see.
+3. Under OAuth & Permissions, copy the User OAuth Token, which starts with `xoxp-`, and save it:
+
+        npx wrangler secret put SLACK_TOKEN_1 --env=""
+
+   Use `SLACK_TOKEN_2` for the second workspace.

@@ -27,7 +27,7 @@ const sent = (id: string, options: MailOptions = {}) =>
   mail(id, { labels: ["SENT"], ...options, headers: { From: "me@example.com", To: "ada@example.org", ...options.headers } });
 
 const sync = (google: FakeGoogle, now = NOW) => syncAll(config, now, google.fetch);
-const waiting = async () => (await loadDashboard(env.DB, NOW)).messages;
+const waiting = async () => (await loadDashboard(env.DB, NOW, "America/Los_Angeles")).messages;
 const titles = async () => (await waiting()).map((m) => m.title).sort();
 const stored = async () =>
   (await env.DB.prepare("SELECT external_id AS id FROM messages ORDER BY external_id").all<{ id: string }>()).results.map((r) => r.id);
@@ -49,7 +49,7 @@ describe("what is stored", () => {
     google.mail.threads = { t1: [mail("m1", { snippet: "It&#39;s Tom &amp; Jo &lt;3 &quot;hi&quot;" })] };
     await sync(google);
     expect(await waiting()).toEqual([{
-      kind: "email", sender: "Ada Park", title: "Subject m1", snippet: `It's Tom & Jo <3 "hi"`, sentAt: NOW - HOUR,
+      id: expect.stringMatching(/^\d+:m1$/), kind: "email", sender: "Ada Park", title: "Subject m1", snippet: `It's Tom & Jo <3 "hi"`, sentAt: NOW - HOUR,
       url: "https://mail.google.com/mail/?authuser=me%40example.com#all/t1",
     }]);
     expect(await account()).toEqual({ syncedAt: NOW, error: null });

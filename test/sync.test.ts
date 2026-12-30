@@ -5,8 +5,10 @@ import { saveToken } from "../src/accounts";
 import type { Env } from "../src/env";
 import { loadDashboard } from "../src/queries";
 import wrangler from "../wrangler.jsonc?raw";
-import worker, { GOOGLE_CRONS } from "../src/index";
+import worker from "../src/index";
+import { GOOGLE_CRONS } from "../src/schedule";
 import { syncAll } from "../src/sync";
+import { dateKey, zonedTime } from "../src/time";
 import { fakeGoogle } from "./fake-google";
 
 const NOW = Date.UTC(2026, 11, 28, 18); // Monday 10:00 AM in LA
@@ -22,7 +24,7 @@ const timed = (id: string, summary: string, start = "2026-12-29T09:00:00-08:00",
   id, status: "confirmed", summary, htmlLink: `https://www.google.com/calendar/event?eid=${id}`,
   start: { dateTime: start, timeZone: "America/Los_Angeles" }, end: { dateTime: end, timeZone: "America/Los_Angeles" }, ...more,
 });
-const titles = async () => (await loadDashboard(env.DB, NOW)).events.map((e) => e.title);
+const titles = async () => (await loadDashboard(env.DB, NOW, "America/Los_Angeles")).events.map((e) => e.title);
 const account = (email: string) =>
   env.DB.prepare("SELECT last_synced_at AS syncedAt, last_error AS error FROM accounts WHERE external_id = ?")
     .bind(email).first<{ syncedAt: number | null; error: string | null }>();
@@ -37,8 +39,8 @@ beforeEach(async () => {
 
 test("a timed event reaches the dashboard with its place and link", async () => {
   await syncAll(config, NOW, fakeGoogle([timed("a", "Dentist", undefined, undefined, { location: "Main St" })]).fetch);
-  expect((await loadDashboard(env.DB, NOW)).events).toEqual([{
-    title: "Dentist", location: "Main St", allDay: false, url: "https://www.google.com/calendar/event?eid=a",
+  expect((await loadDashboard(env.DB, NOW, "America/Los_Angeles")).events).toEqual([{
+    id: "1:a", done: false, title: "Dentist", location: "Main St", allDay: false, url: "https://www.google.com/calendar/event?eid=a",
     startsAt: Date.UTC(2026, 11, 29, 17), endsAt: Date.UTC(2026, 11, 29, 18),
   }]);
   expect(await account("me@example.com")).toEqual({ syncedAt: NOW, error: null });
@@ -46,14 +48,14 @@ test("a timed event reaches the dashboard with its place and link", async () => 
 
 test("an all-day event runs from local midnight to local midnight", async () => {
   await syncAll(config, NOW, fakeGoogle([{ id: "a", status: "confirmed", summary: "Trip", start: { date: "2026-12-30" }, end: { date: "2027-01-01" } }]).fetch);
-  expect((await loadDashboard(env.DB, NOW)).events[0]).toMatchObject({
+  expect((await loadDashboard(env.DB, NOW, "America/Los_Angeles")).events[0]).toMatchObject({
     allDay: true, startsAt: Date.UTC(2026, 11, 30, 8), endsAt: Date.UTC(2027, 0, 1, 8), url: null,
   });
 });
 
 test("events without a title or a length still appear", async () => {
   await syncAll(config, NOW, fakeGoogle([timed("a", undefined as never, "2026-12-29T00:00:00-08:00", "2026-12-29T00:00:00-08:00")]).fetch);
-  const [event] = (await loadDashboard(env.DB, NOW)).events;
+  const [event] = (await loadDashboard(env.DB, NOW, "America/Los_Angeles")).events;
   expect(event!.title).toBe("(No title)");
   expect(event!.endsAt).toBeGreaterThan(event!.startsAt);
 });
@@ -69,7 +71,8 @@ test("exchanges the stored refresh token, then reads upcoming events with the re
   expect(new Headers(list!.init!.headers).get("Authorization")).toBe("Bearer access-1");
   const query = list!.url.searchParams;
   expect(query.get("singleEvents")).toBe("true"); // repeating events arrive as separate dates
-  expect(Date.parse(query.get("timeMin")!)).toBe(NOW);
+  // From the start of today, so events that have ended can still be ticked off.
+  expect(Date.parse(query.get("timeMin")!)).toBe(zonedTime(dateKey(NOW, "America/Los_Angeles"), 0, 0, "America/Los_Angeles"));
   expect(Date.parse(query.get("timeMax")!)).toBeGreaterThanOrEqual(NOW + 8 * DAY);
 });
 

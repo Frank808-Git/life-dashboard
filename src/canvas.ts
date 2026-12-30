@@ -1,4 +1,4 @@
-import { recordSync } from "./accounts";
+import { openAccount, recordSync } from "./accounts";
 import { required, SetupError, type Env } from "./env";
 import type { Fetch } from "./google";
 
@@ -32,10 +32,7 @@ export async function syncCanvas(env: Env, now: number, fetch: Fetch): Promise<v
   const db = env.DB;
   if (!db) throw new Error("The DB binding is missing");
 
-  const id = (await db.prepare(
-    `INSERT INTO accounts (provider, external_id, label) VALUES ('canvas', 'canvas', 'Canvas')
-     ON CONFLICT (provider, external_id) DO UPDATE SET label = excluded.label RETURNING id`,
-  ).first<number>("id"))!;
+  const { id } = await openAccount(db, { provider: "canvas", externalId: "canvas" }, "Canvas");
   try {
     const base = baseUrl(required(env, "CANVAS_URL"));
     const items = await fetchItems(fetch, base, required(env, "CANVAS_TOKEN"), now);

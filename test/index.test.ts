@@ -76,10 +76,21 @@ test("the demo ignores a database even if one is attached", async () => {
   expect(await (await get({ ...demo, DB: env.DB })).text()).not.toContain("REAL ACCOUNT");
 });
 
-test("pages forbid scripts and framing, and the private one is never cached", async () => {
+test("the script that keeps the page still is served to the owner and in the demo", async () => {
+  expect((await get(priv, undefined, "/app.js")).status).toBe(403);
+  for (const res of [await get(priv, await jwt(), "/app.js"), await get(demo, undefined, "/app.js")]) {
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toContain("text/javascript");
+  }
+  expect(await (await get(demo)).text()).toContain('<script src="/app.js"');
+});
+
+test("pages allow only their own script file, forbid framing, and the private one is never cached", async () => {
   const res = await get(priv, await jwt());
   const csp = res.headers.get("Content-Security-Policy") ?? "";
   expect(csp).toContain("default-src 'none'");
+  expect(csp).toContain("script-src 'self';");
+  expect(csp).toContain("connect-src 'self';");
   expect(csp).toContain("frame-ancestors 'none'");
   expect(res.headers.get("Cache-Control")).toBe("private, no-store");
 });

@@ -5,7 +5,8 @@ import wrangler from "../wrangler.jsonc?raw";
 import { syncCanvas } from "../src/canvas";
 import { privacyPage } from "../src/legal";
 import type { Env } from "../src/env";
-import worker, { CANVAS_CRON } from "../src/index";
+import worker from "../src/index";
+import { CANVAS_CRON } from "../src/schedule";
 import { loadDashboard } from "../src/queries";
 
 const NOW = Date.UTC(2026, 11, 28, 18);
@@ -32,7 +33,7 @@ const canvas = (...pages: (object[] | Response)[]) => async (input: string, init
   return Response.json(page, { headers: { Link: [link(index, "current"), ...(index + 1 < pages.length ? [link(index + 1, "next")] : []), link(0, "first")].join(",") } });
 };
 
-const deadlines = async (now = NOW) => (await loadDashboard(env.DB, now)).deadlines;
+const deadlines = async (now = NOW) => (await loadDashboard(env.DB, now, "America/Los_Angeles")).deadlines;
 const titles = async () => (await deadlines()).map((d) => d.title);
 const account = () => env.DB.prepare("SELECT label, last_synced_at AS syncedAt, last_error AS error FROM accounts WHERE provider = 'canvas'")
   .first<{ label: string; syncedAt: number | null; error: string | null }>();
@@ -46,7 +47,7 @@ beforeEach(() => {
 
 test("an assignment reaches the dashboard with its course, due date and link", async () => {
   await syncCanvas(config, NOW, canvas([item(7, "Problem set")]));
-  expect(await deadlines()).toEqual([{ title: "Problem set", course: "Statistics", dueAt: NOW + DAY, url: `${BASE}/courses/1/assignments/7` }]);
+  expect(await deadlines()).toEqual([{ id: expect.stringMatching(/^\d+:assignment:7$/), title: "Problem set", course: "Statistics", dueAt: NOW + DAY, url: `${BASE}/courses/1/assignments/7` }]);
   expect(await account()).toEqual({ label: "Canvas", syncedAt: NOW, error: null });
 });
 

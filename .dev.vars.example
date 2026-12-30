@@ -22,3 +22,7 @@ CALENDAR_ACCOUNT=you@example.com
 # Your school's Canvas address, and a token from Account > Settings > New Access Token
 CANVAS_URL=https://canvas.school.example
 CANVAS_TOKEN=
+
+# User tokens (xoxp-) for up to two Slack workspaces, see SETUP.md
+SLACK_TOKEN_1=
+SLACK_TOKEN_2=

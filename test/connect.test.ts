@@ -208,3 +208,12 @@ test("the accounts page shows whether Canvas is set up, and its last problem", a
   expect(html).toContain("Last synced just now");
   expect(html).not.toContain("canvas-secret");
 });
+
+test("the accounts page shows each Slack workspace by name", async () => {
+  expect(await (await get("/accounts")).text()).toContain("SLACK_TOKEN_1");
+  await env.DB.prepare("INSERT INTO accounts (provider, external_id, label, last_synced_at, last_error) VALUES ('slack', '1', 'Robotics & co', ?, NULL), ('slack', '2', 'Slack 2', NULL, 'Bad <token>')").bind(Date.now()).run();
+  const html = await (await get("/accounts", { overrides: { SLACK_TOKEN_1: "slack-secret-1", SLACK_TOKEN_2: "slack-secret-2" } })).text();
+  expect(html).toContain("Robotics &amp; co");
+  expect(html).toContain("Bad &lt;token&gt;");
+  expect(html).not.toContain("slack-secret");
+});

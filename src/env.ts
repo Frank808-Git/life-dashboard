@@ -16,6 +16,9 @@ export interface Env {
   /** The school's Canvas address, and an access token made in its settings. */
   CANVAS_URL?: string;
   CANVAS_TOKEN?: string;
+  /** User tokens for two Slack workspaces. */
+  SLACK_TOKEN_1?: string;
+  SLACK_TOKEN_2?: string;
 }
 
 /** A setting is missing. The message is safe to show: it only names the setting. */

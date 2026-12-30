@@ -34,8 +34,19 @@ export async function accountsPage(env: Env, db: D1Database, now: number): Promi
   ).all<{ email: string; syncedAt: number | null; error: string | null }>();
   const connected = new Map(results.map((row) => [row.email, row]));
 
-  const canvas = await db.prepare("SELECT last_synced_at AS syncedAt, last_error AS error FROM accounts WHERE provider = 'canvas'")
-    .first<{ syncedAt: number | null; error: string | null }>();
+  const { results: others } = await db.prepare(
+    `SELECT provider || external_id AS key, label, last_synced_at AS syncedAt, last_error AS error
+     FROM accounts WHERE provider <> 'google'`,
+  ).all<{ key: string; label: string; syncedAt: number | null; error: string | null }>();
+  /** A source whose token is a setting, so there is nothing to press here. */
+  const source = (key: string, name: string, ready: boolean, settings: string) => {
+    const row = others.find((r) => r.key === key);
+    return `<li>
+<p class="subject">${escape(row?.label ?? name)}</p>
+<p class="where">${!ready ? `Not set up. It needs ${settings}.` : row?.syncedAt ? `Last synced ${ago(now - row.syncedAt)}.` : "Waiting for the first sync."}</p>
+${row?.error ? `<p class="failing">${escape(row.error)}</p>` : ""}
+</li>`;
+  };
 
   const items = allowedAccounts(env).map((email, index) => {
     const row = connected.get(email);
@@ -57,11 +68,12 @@ ${row?.error ? `<p class="failing">${escape(row.error)}</p>` : ""}
 <main class="narrow"><h2>Google</h2>
 <p class="where">The dashboard can read these accounts. It can't send, change or delete anything.</p>
 ${content}
-<h2>Canvas</h2>
-${env.CANVAS_URL && env.CANVAS_TOKEN
-    ? `<p class="where">${canvas?.syncedAt ? `Last synced ${ago(now - canvas.syncedAt)}` : "Waiting for the first sync"}.</p>`
-    : '<p class="where">Not set up. It needs the CANVAS_URL and CANVAS_TOKEN settings.</p>'}
-${canvas?.error ? `<p class="failing">${escape(canvas.error)}</p>` : ""}</main>`),
+<h2>Other sources</h2>
+<ul class="items">
+${source("canvascanvas", "Canvas", Boolean(env.CANVAS_URL && env.CANVAS_TOKEN), "the CANVAS_URL and CANVAS_TOKEN settings")}
+${source("slack1", "Slack 1", Boolean(env.SLACK_TOKEN_1), "the SLACK_TOKEN_1 setting")}
+${source("slack2", "Slack 2", Boolean(env.SLACK_TOKEN_2), "the SLACK_TOKEN_2 setting")}
+</ul></main>`),
   };
 }
 

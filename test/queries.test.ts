@@ -19,20 +19,21 @@ const deadline = (id: string, due: number, submitted: number | null) =>
 const message = (id: string, sent: number, needsReply: number) =>
   env.DB.prepare("INSERT INTO messages (account_id, external_id, thread_id, kind, sender, title, snippet, sent_at, needs_reply) VALUES (1, ?1, ?1, 'email', 'S', ?1, '', ?2, ?3)").bind(id, sent, needsReply).run();
 
-test("events include ones in progress, soonest first, and drop finished and distant ones", async () => {
+test("events include all of today's, soonest first, and drop those from earlier days and distant ones", async () => {
   await event("later", NOW + DAY, NOW + DAY + HOUR);
   await event("in progress", NOW - HOUR, NOW + HOUR);
   await event("finished", NOW - 2 * HOUR, NOW - HOUR);
+  await event("yesterday", NOW - DAY, NOW - DAY + HOUR);
   await event("distant", NOW + 30 * DAY, NOW + 30 * DAY + HOUR);
-  const { events } = await loadDashboard(env.DB, NOW);
-  expect(events.map((e) => e.title)).toEqual(["in progress", "later"]);
+  const { events } = await loadDashboard(env.DB, NOW, "America/Los_Angeles");
+  expect(events.map((e) => e.title)).toEqual(["finished", "in progress", "later"]);
 });
 
 test("messages show only those needing a reply, newest first", async () => {
   await message("old", NOW - DAY, 1);
   await message("new", NOW - HOUR, 1);
   await message("answered", NOW, 0);
-  const { messages } = await loadDashboard(env.DB, NOW);
+  const { messages } = await loadDashboard(env.DB, NOW, "America/Los_Angeles");
   expect(messages.map((m) => m.title)).toEqual(["new", "old"]);
 });
 
@@ -42,12 +43,12 @@ test("deadlines hide submitted work and keep overdue work only when it is known 
   await deadline("overdue", NOW - DAY, 0);
   await deadline("past, status unknown", NOW - DAY, null);
   await deadline("distant", NOW + 30 * DAY, 0);
-  const { deadlines } = await loadDashboard(env.DB, NOW);
+  const { deadlines } = await loadDashboard(env.DB, NOW, "America/Los_Angeles");
   expect(deadlines.map((d) => d.title)).toEqual(["overdue", "soon"]);
 });
 
 test("sources report failure without the error text", async () => {
-  const { sources } = await loadDashboard(env.DB, NOW);
+  const { sources } = await loadDashboard(env.DB, NOW, "America/Los_Angeles");
   expect(sources).toEqual([
     { label: "Personal", lastSyncedAt: NOW - HOUR, failing: false },
     { label: "Team", lastSyncedAt: null, failing: true },

@@ -4,10 +4,10 @@ import { page } from "./html";
 const UPDATED = "December 29, 2026";
 
 const PRIVACY = `
-<p>Life Dashboard is a personal project. It puts one person's calendar, email and school deadlines on a private page. The owner is its only user, and it isn't offered to anyone else.</p>
+<p>Life Dashboard is a personal project. It puts one person's calendar, messages and school deadlines on a private page. The owner is its only user, and it isn't offered to anyone else.</p>
 
 <h2>This public demo</h2>
-<p>Everything in the demo is made up. It has no accounts, forms, cookies or tracking, and it isn't connected to the private dashboard's data. Cloudflare, which hosts it, handles technical details such as IP addresses to deliver and protect the site.</p>
+<p>Everything in the demo is made up. It has no accounts, cookies or tracking, and it isn't connected to the private dashboard's data. Items you tick off are kept only in the page's address. Cloudflare, which hosts it, handles technical details such as IP addresses to deliver and protect the site.</p>
 
 <h2>What the private dashboard reads</h2>
 <p>With the account holder's permission, it reads the following from Google every 15 minutes. It can't send, change or delete anything in a Google account.</p>
@@ -17,9 +17,10 @@ const PRIVACY = `
 <li><strong>Google Calendar</strong> (calendar.events.readonly): the title, place, time, link and status of events in the next two weeks, and whether the owner declined them. This is read from one account only.</li>
 </ul>
 <p>It also reads the owner's own planner from Canvas, their school's course site: the titles, courses, due dates and links of assignments, and whether they have been handed in.</p>
+<p>From the owner's Slack workspaces, it searches for direct messages to the owner, messages that mention them, and messages in their channels that contain the words “important” or “due”. It also reads the owner's own messages, to tell what they have already answered. It can't post in Slack.</p>
 
 <h2>What it stores</h2>
-<p>It stores the account's email address, event titles, places, times and links, and for each email the sender, subject, date, preview, a link to it, and whether it seems to need a reply. For assignments, it stores the title, course, due date, link, and whether the work is done. Recipients, labels and other headers are checked and not stored.</p>
+<p>It stores the account's email address, event titles, places, times and links, and for each email the sender, subject, date, preview, a link to it, and whether it seems to need a reply. For assignments, it stores the title, course, due date, link, and whether the work is done. For Slack messages, it stores the sender, channel, time, a link, up to 300 characters of text, and the date the message names as a deadline, if any. For the owner's own Slack messages it stores no text. Recipients, labels and other headers are checked and not stored. It also stores which items the owner has ticked off, and when. Ticks aren't sent to Google, Canvas or Slack.</p>
 <p>The data is kept in a Cloudflare database. The dashboard's page is behind a login that accepts only the owner. The keys that give access to Google accounts are encrypted before they are stored.</p>
 
 <h2>How it is used</h2>
@@ -27,7 +28,7 @@ const PRIVACY = `
 <p>Life Dashboard's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 
 <h2>Keeping and deleting data</h2>
-<p>Events are removed once they have passed, and assignments two weeks after they were due. Emails deleted in Gmail are removed at a later sync. Other stored email details stay until the owner deletes them from the database.</p>
+<p>Events are removed once they have passed, and assignments two weeks after they were due. Slack messages are erased after two weeks, or once a deadline they name has passed if that is later, and sooner if they are deleted in Slack within a day. Emails deleted in Gmail are removed at a later sync. Other stored email details stay until the owner deletes them from the database.</p>
 <p>Access can be withdrawn at any time in the <a href="https://myaccount.google.com/connections" rel="noreferrer">Google Account settings</a>. That stops all further reading. It doesn't erase what is already stored, which the owner can delete.</p>
 
 <h2>Contact</h2>

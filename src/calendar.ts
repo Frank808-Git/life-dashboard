@@ -1,5 +1,5 @@
 import { getJson, type Fetch } from "./google";
-import { zonedTime } from "./time";
+import { dateKey, zonedTime } from "./time";
 import type { CalendarEvent } from "./types";
 
 const DAY = 86_400_000;
@@ -21,24 +21,25 @@ interface GoogleEvent {
   attendees?: { self?: boolean; responseStatus?: string }[];
 }
 
-type StoredEvent = CalendarEvent & { id: string };
+/** Its ID is Google's own. */
+type StoredEvent = Omit<CalendarEvent, "done">;
 
 /**
- * Copies upcoming events from the account's main calendar. It reads the whole window each
+ * Copies today's and upcoming events from the account's main calendar. It reads the whole window each
  * time, usually one request, because Google's incremental mode can't follow a moving window.
  */
 export async function syncCalendar(
   db: D1Database, fetch: Fetch, accountId: number, accessToken: string, now: number, timeZone: string,
 ): Promise<void> {
-  const events = await fetchEvents(fetch, accessToken, now);
+  const events = await fetchEvents(fetch, accessToken, now, timeZone);
   await storeEvents(db, accountId, events.filter(isRelevant).map((e) => toStored(e, timeZone)));
 }
 
-async function fetchEvents(fetch: Fetch, accessToken: string, now: number): Promise<GoogleEvent[]> {
+async function fetchEvents(fetch: Fetch, accessToken: string, now: number, timeZone: string): Promise<GoogleEvent[]> {
   const url = new URL("https://www.googleapis.com/calendar/v3/calendars/primary/events");
   url.search = new URLSearchParams({
     singleEvents: "true",
-    timeMin: new Date(now).toISOString(),
+    timeMin: new Date(zonedTime(dateKey(now, timeZone), 0, 0, timeZone)).toISOString(),
     timeMax: new Date(now + WINDOW).toISOString(),
     maxResults: "250",
     maxAttendees: "1", // just the owner, whose answer is all we need
