@@ -14,7 +14,7 @@ Install Node 24 from nodejs.org, open a new terminal, then:
 
     npx wrangler d1 create life-dashboard
 
-Say no if it offers to edit the config. Copy the `database_id` it prints over the zeros in
+Say no if it offers to edit the config. Copy the `database_id` it prints over the one in
 `wrangler.jsonc`. It isn't a secret.
 
     npm run db:migrate
