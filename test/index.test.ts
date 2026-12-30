@@ -85,6 +85,17 @@ test("the script that keeps the page still is served to the owner and in the dem
   expect(await (await get(demo)).text()).toContain('<script src="/app.js"');
 });
 
+test("every page carries the app's icon, in the page's own green", async () => {
+  for (const res of [await get(priv, await jwt()), await get(priv, await jwt(), "/accounts"), await get(demo), await get(demo, undefined, "/privacy")]) {
+    expect(res.headers.get("Content-Security-Policy")).toContain("img-src data:;");
+    const icon = /<link rel="icon" href="data:image\/svg\+xml,([^"]+)">/.exec(await res.text())?.[1] ?? "";
+    const svg = decodeURIComponent(icon);
+    expect(svg).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" .*<\/svg>$/);
+    const green = /--ink: (#\w+)/.exec(await (await get(demo, undefined, "/style.css")).text())![1];
+    expect(svg).toContain(`fill="${green}"`);
+  }
+});
+
 test("pages allow only their own script file, forbid framing, and the private one is never cached", async () => {
   const res = await get(priv, await jwt());
   const csp = res.headers.get("Content-Security-Policy") ?? "";
